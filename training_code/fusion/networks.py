@@ -60,13 +60,25 @@ def with_derivatives(x: np.ndarray, cfg) -> np.ndarray:
         return SGChannels(cfg.sg_window, cfg.sg_order)(t).flatten(1).numpy()
 
 
+class DilatedConv1d(nn.Conv1d):
+    """In deterministic mode, dilation is done by zeros in the kernel; PyTorch's own version is very slow there."""
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        if not torch.are_deterministic_algorithms_enabled():
+            return super().forward(x)
+        d, k = self.dilation[0], self.kernel_size[0]
+        w = self.weight.new_zeros(*self.weight.shape[:2], d * (k - 1) + 1)
+        w[..., ::d] = self.weight
+        return nn.functional.conv1d(x, w, self.bias, padding=self.padding)
+
+
 class MultiScaleConv(nn.Module):
     """Parallel convolutions of width 7 with dilations 1, 2, 4 and 8, concatenated."""
 
     def __init__(self, in_ch: int, out_ch: int, k: int = 7, dilations=(1, 2, 4, 8)):
         super().__init__()
-        self.convs = nn.ModuleList(nn.Conv1d(in_ch, out_ch // len(dilations), k, padding=d * (k // 2), dilation=d)
-                                   for d in dilations)
+        self.convs = nn.ModuleList(
+            DilatedConv1d(in_ch, out_ch // len(dilations), k, padding=d * (k // 2), dilation=d) for d in dilations)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         return torch.cat([c(x) for c in self.convs], 1)

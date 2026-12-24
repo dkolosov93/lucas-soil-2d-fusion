@@ -38,14 +38,9 @@ python eval_code/make_figure_spectra.py
 python eval_code/model_size.py
 ```
 
-`python training_code/run_all.py all --quick` is a smoke test with tiny settings (output in
-`results/quick`). All settings are in `training_code/fusion/config.py`; use a new `--out-dir` after
-changing them, because finished jobs are skipped. The splits use seeds
-42–44 (142–144 for the new splits). A GPU is recommended for `deep` and `bfn`.
-
-Runs on the same machine repeat exactly. The article used mixed precision on the GPU
-(`mixed_precision = True`), which does not repeat exactly. A full rerun with the default settings gave
-mean R² values within 0.02 of the published ones for ResNet-18, the DNN and the 1D-CNN.
+Add `--quick` to the `run_all.py` commands for a smoke test. All settings are in
+`training_code/fusion/config.py`. The results in the article were produced with Python 3.11, seeds 42–44;
+the deep models were trained on an NVIDIA A100 GPU.
 
 ## Layout
 

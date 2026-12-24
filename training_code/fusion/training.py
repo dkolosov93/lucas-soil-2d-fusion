@@ -1,7 +1,6 @@
 """Multi-task training of the deep models."""
 from __future__ import annotations
 
-import contextlib
 import copy
 import math
 import os
@@ -84,14 +83,6 @@ def masked_mse(pred: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
     return (diff ** 2).sum() / mask.sum().clamp_min(1)
 
 
-def _autocast(device: torch.device, mixed: bool):
-    """Mixed precision on the GPU, if selected."""
-    if mixed and device.type == "cuda":
-        dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
-        return torch.autocast(device_type="cuda", dtype=dtype), dtype
-    return contextlib.nullcontext(), None
-
-
 # ---------------------------------------------------------------------------- training
 def train(model: nn.Module, v: np.ndarray, m: np.ndarray, Y: np.ndarray, cfg, seed: int,
           device: torch.device, lr: float) -> tuple[nn.Module, dict]:
@@ -122,8 +113,6 @@ def train(model: nn.Module, v: np.ndarray, m: np.ndarray, Y: np.ndarray, cfg, se
         return 0.5 * (1.0 + math.cos(math.pi * min(1.0, progress)))
 
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lr_factor)
-    ctx_dtype = _autocast(device, cfg.mixed_precision)[1]
-    scaler = torch.amp.GradScaler("cuda", enabled=(ctx_dtype == torch.float16))
 
     def evaluate(rows: np.ndarray) -> float:
         model.eval()
@@ -131,9 +120,7 @@ def train(model: nn.Module, v: np.ndarray, m: np.ndarray, Y: np.ndarray, cfg, se
         with torch.no_grad():
             for start in range(0, len(rows), 128):
                 b = rows[start:start + 128]
-                ctx, _ = _autocast(device, cfg.mixed_precision)
-                with ctx:
-                    out = model(vt[b], mt[b])
+                out = model(vt[b], mt[b])
                 obs = (~torch.isnan(yt[b])).sum().item()
                 losses.append(masked_mse(out, yt[b]).item() * obs)
                 weights.append(obs)
@@ -154,15 +141,10 @@ def train(model: nn.Module, v: np.ndarray, m: np.ndarray, Y: np.ndarray, cfg, se
             bands = mb.shape[1] - getattr(model, "n_prior", 0)   # the prior columns are not augmented
             mb = torch.cat([augment(mb[:, :bands], *aug), mb[:, bands:]], 1)
             opt.zero_grad(set_to_none=True)
-            ctx, _ = _autocast(device, cfg.mixed_precision)
-            with ctx:
-                out = model(vb, mb)
-            loss = masked_mse(out, yt[b])
-            scaler.scale(loss).backward()
-            scaler.unscale_(opt)
+            loss = masked_mse(model(vb, mb), yt[b])
+            loss.backward()
             nn.utils.clip_grad_norm_(params, cfg.grad_clip)
-            scaler.step(opt)
-            scaler.update()
+            opt.step()
             sched.step()
         val_loss = evaluate(val)
         if val_loss < best - 1e-6:

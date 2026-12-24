@@ -22,6 +22,7 @@ All paths are relative to `results/`.
 | Table A2 (single spectral ranges) | `tables/tab_r2_single_rows.tex` |
 | Table A3 (paired differences) | `tables/tab_2d1d_tests_rows.tex` |
 | Table A4 (GPR and BFN) | `tables/tab_bfn_rows.tex` |
+| Table S1 (all metrics) | `summary.csv` |
 | Figure 3 (spectra) | `figures/fig_spectra_ab.png` |
 
 Tables 1, 3 and A1 are text, and Figures 1 and 2 are drawings.

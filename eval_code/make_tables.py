@@ -70,6 +70,10 @@ class Results:
             raise SystemExit(f"no results for {tag}")
         return d.set_index(["repeat", "fold", "target"])[metric].unstack("target")[T]
 
+    def seed_sd(self, tag: str) -> str:
+        """SD over the repeats (split seeds) of the mean R2 over folds and parameters, as a table entry."""
+        return rf" $\pm$ {self.folds(tag).mean(axis=1).groupby('repeat').mean().std():.3f}"
+
 
 def comparison_rows(res: Results, metric: str) -> list[str]:
     """Rows of the R2, RMSE and MAE tables; best value per parameter and block in bold, before rounding."""
@@ -82,9 +86,10 @@ def comparison_rows(res: Results, metric: str) -> list[str]:
         if lines:
             lines.append(r"\midrule")
         lines.append(rf"\multicolumn{{{M.shape[1] + 2}}}{{@{{}}l}}{{\textit{{{title}}}}}\\")
-        for (model, rep, _), row in zip(block, M):
+        for (model, rep, tag), row in zip(block, M):
             cells = [bold(num(v, 3) if metric == "R2" else sig3(v), v == b) for v, b in zip(row, best)]
-            lines.append(f"{model} & {rep} & " + " & ".join(cells) + r" \\")
+            sd = res.seed_sd(tag) if metric == "R2" else ""
+            lines.append(f"{model} & {rep} & " + " & ".join(cells) + sd + r" \\")
     return lines
 
 
@@ -112,7 +117,7 @@ def bfn_rows(res: Results) -> list[str]:
         if row[1] == "gpr_z_sg_new_splits":
             lines.append(r"\multicolumn{10}{@{}l}{\textit{New splits (seed 142)}}\\")
         m = res.folds(row[1]).mean()
-        lines.append(f"{row[0]} & " + " & ".join(f"{v:.3f}" for v in m) + rf" & {m.mean():.3f}\\")
+        lines.append(f"{row[0]} & " + " & ".join(f"{v:.3f}" for v in m) + rf" & {m.mean():.3f}{res.seed_sd(row[1])}\\")
     return lines
 
 

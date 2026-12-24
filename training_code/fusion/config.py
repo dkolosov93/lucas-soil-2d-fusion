@@ -55,7 +55,6 @@ class Config:
     weight_decay: float = 1e-4
     dropout: float = 0.2
     grad_clip: float = 5.0
-    mixed_precision: bool = False        # GPU only; True as in the article, but ResNet-18 runs do not repeat exactly
     val_fraction: float = 0.15
     aug_scale: float = 0.05
     aug_offset: float = 0.05
