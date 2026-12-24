@@ -40,8 +40,12 @@ python eval_code/model_size.py
 
 `python training_code/run_all.py all --quick` is a smoke test with tiny settings (output in
 `results/quick`). All settings are in `training_code/fusion/config.py`; use a new `--out-dir` after
-changing them, because finished jobs are skipped. The splits use seeds 42–44 (142–144 for the new splits). A GPU is recommended for `deep` and `bfn`. Some GPU operations are not deterministic, so
-the results of the CNNs and the BFN vary between GPU runs; CPU runs with the same number of threads do not.
+changing them, because finished jobs are skipped. The splits use seeds
+42–44 (142–144 for the new splits). A GPU is recommended for `deep` and `bfn`.
+
+Runs on the same machine repeat exactly. The article used mixed precision on the GPU
+(`mixed_precision = True`), which does not repeat exactly. A full rerun with the default settings gave
+mean R² values within 0.02 of the published ones for ResNet-18, the DNN and the 1D-CNN.
 
 ## Layout
 

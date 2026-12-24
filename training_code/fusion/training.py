@@ -4,6 +4,7 @@ from __future__ import annotations
 import contextlib
 import copy
 import math
+import os
 import time
 
 import numpy as np
@@ -18,6 +19,10 @@ def get_device(name: str = "auto") -> torch.device:
 
 
 def seed_everything(seed: int) -> None:
+    """Seed all generators and use deterministic GPU operations, so that runs repeat exactly."""
+    os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")     # read when CUDA starts
+    torch.use_deterministic_algorithms(True)
+    torch.backends.cudnn.benchmark = False
     np.random.seed(seed % (2 ** 32))
     torch.manual_seed(seed)
     if torch.cuda.is_available():
@@ -79,9 +84,9 @@ def masked_mse(pred: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
     return (diff ** 2).sum() / mask.sum().clamp_min(1)
 
 
-def _autocast(device: torch.device):
-    """Mixed precision on the GPU."""
-    if device.type == "cuda":
+def _autocast(device: torch.device, mixed: bool):
+    """Mixed precision on the GPU, if selected."""
+    if mixed and device.type == "cuda":
         dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
         return torch.autocast(device_type="cuda", dtype=dtype), dtype
     return contextlib.nullcontext(), None
@@ -117,7 +122,7 @@ def train(model: nn.Module, v: np.ndarray, m: np.ndarray, Y: np.ndarray, cfg, se
         return 0.5 * (1.0 + math.cos(math.pi * min(1.0, progress)))
 
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lr_factor)
-    ctx_dtype = _autocast(device)[1]
+    ctx_dtype = _autocast(device, cfg.mixed_precision)[1]
     scaler = torch.amp.GradScaler("cuda", enabled=(ctx_dtype == torch.float16))
 
     def evaluate(rows: np.ndarray) -> float:
@@ -126,7 +131,7 @@ def train(model: nn.Module, v: np.ndarray, m: np.ndarray, Y: np.ndarray, cfg, se
         with torch.no_grad():
             for start in range(0, len(rows), 128):
                 b = rows[start:start + 128]
-                ctx, _ = _autocast(device)
+                ctx, _ = _autocast(device, cfg.mixed_precision)
                 with ctx:
                     out = model(vt[b], mt[b])
                 obs = (~torch.isnan(yt[b])).sum().item()
@@ -149,7 +154,7 @@ def train(model: nn.Module, v: np.ndarray, m: np.ndarray, Y: np.ndarray, cfg, se
             bands = mb.shape[1] - getattr(model, "n_prior", 0)   # the prior columns are not augmented
             mb = torch.cat([augment(mb[:, :bands], *aug), mb[:, bands:]], 1)
             opt.zero_grad(set_to_none=True)
-            ctx, _ = _autocast(device)
+            ctx, _ = _autocast(device, cfg.mixed_precision)
             with ctx:
                 out = model(vb, mb)
             loss = masked_mse(out, yt[b])

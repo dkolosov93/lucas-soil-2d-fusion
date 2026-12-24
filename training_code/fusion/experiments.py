@@ -101,7 +101,6 @@ def run_deep_job(cfg: Config, spec: dict, repeat: int, fold: int, threads: int, 
     device = get_device(device_name)
     if device.type == "cuda":
         torch.cuda.set_device(device)
-        torch.backends.cudnn.benchmark = True
     if spec["prior"]:                # GPR predictions enter the network as extra columns of m
         x = np.hstack([with_derivatives(v, cfg), with_derivatives(m, cfg)])
         B = np.zeros((len(v), len(names)), np.float32)

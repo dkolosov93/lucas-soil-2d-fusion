@@ -133,7 +133,6 @@ def pretrain_job(cfg: Config, spec: dict, device_name: str, threads: int) -> str
     device = get_device(device_name)
     if device.type == "cuda":
         torch.cuda.set_device(device)
-        torch.backends.cudnn.benchmark = True
     pcfg = replace(cfg, epochs=cfg.pretrain_epochs, patience=cfg.pretrain_patience,
                    batch_size=cfg.pretrain_batch, val_fraction=cfg.pretrain_val_fraction)
     seed_everything(seed)

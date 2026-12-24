@@ -72,6 +72,18 @@ class MultiScaleConv(nn.Module):
         return torch.cat([c(x) for c in self.convs], 1)
 
 
+class AvgPool(nn.Module):
+    """Same bins as nn.AdaptiveAvgPool1d, whose gradient is not deterministic on the GPU."""
+
+    def __init__(self, size: int):
+        super().__init__()
+        self.size = size
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        n, s = x.shape[-1], self.size
+        return torch.stack([x[..., i * n // s:-(-(i + 1) * n // s)].mean(-1) for i in range(s)], -1)
+
+
 class CNN1D(nn.Module):
     """Three convolution blocks along the spectrum, then a small dense head."""
 
@@ -86,7 +98,7 @@ class CNN1D(nn.Module):
                 layers.append(nn.MaxPool1d(2))
                 length //= 2
             channels = out_ch
-        layers.append(nn.AdaptiveAvgPool1d(8))
+        layers.append(AvgPool(8))
         self.features = nn.Sequential(*layers)
         self.head = nn.Sequential(nn.Flatten(), nn.Linear(64 * 8, 64), nn.ReLU(),
                                   nn.Dropout(dropout), nn.Linear(64, n_out))
