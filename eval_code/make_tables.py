@@ -115,7 +115,7 @@ def bfn_rows(res: Results) -> list[str]:
             lines.append(r"\midrule")
             continue
         if row[1] == "gpr_z_sg_new_splits":
-            lines.append(r"\multicolumn{10}{@{}l}{\textit{New splits (seed 142)}}\\")
+            lines.append(r"\multicolumn{10}{@{}l}{\textit{New splits (seeds 142--144)}}\\")
         m = res.folds(row[1]).mean()
         lines.append(f"{row[0]} & " + " & ".join(f"{v:.3f}" for v in m) + rf" & {m.mean():.3f}{res.seed_sd(row[1])}\\")
     return lines
