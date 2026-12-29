@@ -12,6 +12,6 @@ Run these after training. Everything is saved in `results/`.
 | Table 4 (R²) | `tab_2d1d_rows.tex` |
 | Table 5 (RMSE) | `tab_2d1d_rmse_rows.tex` |
 | Table 6 (MAE) | `tab_2d1d_mae_rows.tex` |
-| Table A2 | `tab_r2_single_rows.tex` |
-| Table A3 | `tab_2d1d_tests_rows.tex` |
-| Table A4 (BFN) | `tab_bfn_rows.tex` |
+| Table A2 | `tab_2d1d_tests_rows.tex` |
+| Table A3 (BFN) | `tab_bfn_rows.tex` |
+| Table A4 | `tab_r2_single_rows.tex` |
