@@ -1,62 +1,34 @@
-# 2D representation of vis–NIR and MIR soil spectra (LUCAS)
+# Soil spectra as 2D images (LUCAS)
 
-Code for the article "Two-Dimensional Representation of Visible–Near-Infrared and Mid-Infrared Spectra
+Code for our article "Two-Dimensional Representation of Visible–Near-Infrared and Mid-Infrared Spectra
 for Soil Parameter Estimation with Convolutional Neural Networks".
 
-The code predicts eight soil laboratory parameters (N, P, K, OC, pH, CEC, clay and CaCO3) from the
-vis–NIR and MIR spectra of 589 LUCAS 2009 topsoil samples. The two spectra are combined in one image,
-either by their outer product (OP) or by a sum of logarithms (LOG), and the image is the input of a
-ResNet-18. The 2D representations are compared with 1D feature vectors (PLSR, SVR, RF, XGB, GPR, DNN
-and 1D-CNN) and with a bilinear fusion network (BFN) on the same cross-validation folds.
+We predict eight soil parameters from vis–NIR and MIR spectra. The two spectra are turned into one
+image (OP or LOG) for a ResNet-18, and compared with the usual 1D models and a small fusion network (BFN).
 
-## Install
+## Setup
 
 ```bash
 python3.11 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-## Data
-
-The spectra are not redistributed here. See [dataset/README.md](dataset/README.md)
-for where to obtain them and where to put the files.
+The spectra are not included. Download them as described in [dataset/README.md](dataset/README.md).
 
 ## Run
 
-All commands run from the repository root.
-
 ```bash
-# training (resumable)
-python training_code/run_all.py merge       # merge the LUCAS tables
-python training_code/run_all.py classical   # 1D regressors, CPU
-python training_code/run_all.py deep        # ResNet-18 on OP and LOG, DNN, 1D-CNN
-python training_code/run_all.py bfn         # bilinear fusion network
+python training_code/run_all.py merge       # prepare the data
+python training_code/run_all.py classical   # 1D models, CPU
+python training_code/run_all.py deep        # ResNet-18, DNN and 1D-CNN
+python training_code/run_all.py bfn         # fusion network
 
-# evaluation
-python eval_code/make_tables.py
-python eval_code/make_figure_spectra.py
-python eval_code/model_size.py
+python eval_code/make_tables.py             # tables of the article
 ```
 
-Add `--quick` to the `run_all.py` commands for a smoke test. All settings are in
-`training_code/fusion/config.py`. The results in the article were produced with Python 3.11, seeds 42–44;
-the deep models were trained on an NVIDIA A100 GPU.
-
-## Layout
-
-```
-dataset/          data description (the CSV files go here)
-training_code/
-  run_all.py          steps: merge, classical, deep, bfn
-  fusion/             data loading, 2D representations, networks, OSSL pretraining, regressors, statistics
-eval_code/            tables, spectra figure and model size (see eval_code/README.md)
-```
-
-## Citation
-
-Two-Dimensional Representation of Visible–Near-Infrared and Mid-Infrared Spectra for Soil Parameter
-Estimation with Convolutional Neural Networks. Manuscript prepared for Electronics (MDPI).
+Add `--quick` to the training commands for a short test. If a run stops, start it again and it continues.
+Settings are in `training_code/fusion/config.py`. We used seeds 42–44 and an NVIDIA A100 GPU.
 
 ## Licence
 
-Apache License 2.0, see [LICENSE](LICENSE).
+[Apache 2.0](LICENSE)
